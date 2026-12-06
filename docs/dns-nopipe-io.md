@@ -14,21 +14,35 @@ https://api.porkbun.com/api/json/v3/ping` on 2026-12-05:
 this host are wrong — it is in 1Password, not in the credstore or
 `~/.hermes/.env`.
 
-## Current records (2026-12-05, after the cleanup below)
+## Current records (2026-12-05, after the wildcard removal below)
 
 ```
-ALIAS  nopipe.io    nopipe-site.pages.dev   ttl=600
-CNAME  *.nopipe.io  pixie.porkbun.com       ttl=600
-NS     nopipe.io    curitiba.porkbun.com    ttl=86400
-NS     nopipe.io    fortaleza.porkbun.com   ttl=86400
-NS     nopipe.io    maceio.porkbun.com      ttl=86400
-NS     nopipe.io    salvador.porkbun.com    ttl=86400
+ALIAS  nopipe.io      nopipe-site.pages.dev   ttl=600
+CNAME  www.nopipe.io  nopipe-site.pages.dev   ttl=600
+NS     nopipe.io      curitiba.porkbun.com    ttl=86400
+NS     nopipe.io      fortaleza.porkbun.com   ttl=86400
+NS     nopipe.io      maceio.porkbun.com      ttl=86400
+NS     nopipe.io      salvador.porkbun.com    ttl=86400
 ```
 
-The apex `ALIAS` is the only record that serves anything real.
-`https://nopipe.io/` returns 200, 2,533 bytes, sha256 `5d314eab…` — identical
-to both `https://nopipe-site.pages.dev/` and `site/dist/index.html` in this
-repo. The published site matches the committed build.
+The wildcard `CNAME *.nopipe.io -> pixie.porkbun.com` was **deleted**
+2026-12-05 (`dns/delete` id 527168928 → SUCCESS); every unconfigured name now
+returns empty instead of parking, confirmed against `@1.1.1.1` for `admin`,
+`api`, `east`, `login`. A real `www` CNAME was **added** the same day
+(`dns/create` → id 609107828). The apex `ALIAS` is unchanged and still the only
+record that serves anything real: `https://nopipe.io/` returns 200, 2,533
+bytes, sha256 `5d314eab…` — identical to `https://nopipe-site.pages.dev/` and
+`site/dist/index.html` in this repo.
+
+**`www.nopipe.io` resolves but does not yet serve.** The CNAME points at Pages,
+but Pages will not present a certificate for a hostname it has not been told to
+serve, so HTTPS fails until `www.nopipe.io` is added as a custom domain on the
+`nopipe-site` Pages project. That is a dashboard action: the host's Cloudflare
+API tokens have no Pages scope (the read token returns Authentication error,
+the wrangler OAuth token with `pages:write` expired 2026-03-04), and the Vesper
+`Cloudflare` 1Password item is a dashboard login, not an API token. Steps are
+in the "Exact steps" section below (Cloudflare half). Until then, `www` is the
+one unfinished piece; the wildcard cleanup and the apex are complete.
 
 ## Done — dead records removed
 
