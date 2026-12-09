@@ -1,8 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { BrowserProvider, parseEther } from 'ethers'
 
-const API = 'https://api.nopipe.io'
-const BASE_CHAIN_ID = 8453
+import { API, BASE_CHAIN_ID, type Availability } from './operatorApi'
+
 const BASE_CHAIN_HEX = '0x2105'
 
 type Step = 'idle' | 'connecting' | 'selecting' | 'applying' | 'signing' | 'paying' | 'submitting' | 'pass' | 'fail'
@@ -52,7 +52,7 @@ function CountdownTimer({ deadline }: { deadline: number }) {
   )
 }
 
-export default function Genesis() {
+export default function Genesis({ availability }: { availability: Availability }) {
   const [step, setStep] = useState<Step>('idle')
   const [wallet, setWallet] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
@@ -257,7 +257,13 @@ export default function Genesis() {
       )}
 
       {/* Step: Connect */}
-      {step === 'idle' && (
+      {step === 'idle' && availability !== 'reachable' && (
+        <div className="space-y-3 text-center" role="status">
+          <p>{availability === 'checking' ? 'Checking operator access…' : 'Operator applications are unavailable.'}</p>
+          <a href="/whitepaper.pdf" className="text-nopipe-green underline">Read the whitepaper (PDF)</a>
+        </div>
+      )}
+      {step === 'idle' && availability === 'reachable' && (
         <div className="text-center">
           <button
             onClick={connectWallet}

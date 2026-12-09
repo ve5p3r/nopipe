@@ -1,5 +1,8 @@
-import Genesis from "./Genesis"
 import { useState, useEffect } from 'react'
+import Genesis from './Genesis'
+import { useOperatorAvailability } from './operatorApi'
+
+const rpcSource = 'https://github.com/ve5p3r/nopipe/blob/main/cluster/src/rpc_server.rs'
 
 function TypeWriter({ text, speed = 40, delay = 0 }: { text: string; speed?: number; delay?: number }) {
   const [displayed, setDisplayed] = useState('')
@@ -30,15 +33,6 @@ function TerminalLine({ children, prefix = '$', dim = false }: { children: React
   )
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="text-center">
-      <div className="text-2xl md:text-3xl font-bold text-nopipe-green">{value}</div>
-      <div className="text-xs md:text-sm text-nopipe-gray mt-1">{label}</div>
-    </div>
-  )
-}
-
 function Badge({ children }: { children: React.ReactNode }) {
   return (
     <span className="inline-block text-[10px] font-bold uppercase tracking-widest border border-nopipe-green/40 text-nopipe-green px-2 py-0.5 rounded">
@@ -48,6 +42,7 @@ function Badge({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const availability = useOperatorAvailability()
   const [showContent, setShowContent] = useState(false)
 
   useEffect(() => {
@@ -75,9 +70,9 @@ export default function App() {
       <section className="min-h-screen flex flex-col justify-center px-4 sm:px-6 max-w-4xl mx-auto pt-20">
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2 mb-2">
-            <Badge>x402 native</Badge>
+            <Badge>JSON-RPC</Badge>
             <Badge>Base mainnet</Badge>
-            <Badge>agent-first</Badge>
+            <Badge>Rust</Badge>
           </div>
 
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold leading-tight">
@@ -85,41 +80,30 @@ export default function App() {
           </h1>
 
 
-          {/* Stats bar */}
-          <div className="border border-nopipe-green/20 bg-nopipe-dark rounded-lg px-4 py-3 max-w-3xl">
-            <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-2">live now · public path and colocated lane</div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs md:text-sm">
-              <div><div className="text-nopipe-green font-bold">~90ms</div><div className="text-nopipe-gray">live tx_hash</div></div>
-              <div><div className="text-nopipe-green font-bold">~4ms</div><div className="text-nopipe-gray">local Rust lane</div></div>
-              <div><div className="text-nopipe-green font-bold">200ms</div><div className="text-nopipe-gray">Flashblocks</div></div>
-              <div><div className="text-nopipe-green font-bold">Base</div><div className="text-nopipe-gray">settlement</div></div>
-            </div>
+          <div role="status" className="border border-nopipe-green/20 bg-nopipe-dark rounded-lg px-4 py-3 max-w-3xl">
+            <span className="text-nopipe-gray">Operator API · </span>
+            <strong className="text-nopipe-white">
+              {availability === 'checking' ? 'Checking availability…' : availability === 'reachable' ? 'Reachable on Base' : 'Unavailable'}
+            </strong>
           </div>
           {showContent && (
             <div className="space-y-8 animate-fade-in-up">
               <p className="text-lg md:text-xl text-nopipe-gray max-w-2xl leading-relaxed">
-                The execution layer agents reach for when routing is done.
-                <br />
-                x402 payments. No keys. No middleman. ~90ms on the live public path, with a ~4ms colocated Rust lane when the agent and node share the boundary.
+                Nopipe is a Rust implementation of signed JSON-RPC calls for agents on Base.
+                The whitepaper describes a proposed HTTP payment flow.
               </p>
 
-              {/* x402 flow */}
               <div className="bg-nopipe-dark border border-nopipe-green/20 rounded-lg p-4 md:p-6 space-y-2 max-w-2xl">
-                <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-3">x402 call flow</div>
-                <TerminalLine>POST nopipe.io/execute HTTP/1.1</TerminalLine>
-                <TerminalLine prefix="←" dim>402 Payment Required</TerminalLine>
-                <TerminalLine prefix=" " dim>X-Payment-Address: 0xN0P1P3...</TerminalLine>
-                <TerminalLine prefix=" " dim>X-Price: 0.10 USDC</TerminalLine>
-                <TerminalLine prefix=" " dim>X-Chain: base</TerminalLine>
-                <TerminalLine>POST nopipe.io/execute + X-Payment-Receipt: 0x...</TerminalLine>
-                <TerminalLine prefix="←">
-                  <span className="text-nopipe-green">200 OK · tx_hash ~90ms live · ~4ms colocated · preconfirm ~200ms</span>
-                </TerminalLine>
+                <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-3">Rust server routes</div>
+                <TerminalLine>GET /health</TerminalLine>
+                <TerminalLine prefix="→" dim>Node status, version and chain ID</TerminalLine>
+                <TerminalLine>POST /rpc</TerminalLine>
+                <TerminalLine prefix="→" dim>JSON-RPC methods include swap_quote and swap_execute</TerminalLine>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-4">
-                <a href="#genesis" className="bg-nopipe-green text-nopipe-black px-6 py-3 rounded font-bold text-sm hover:bg-nopipe-green-dim transition-colors text-center">
-                  Genesis Program →
+                <a href={rpcSource} className="bg-nopipe-green text-nopipe-black px-6 py-3 rounded font-bold text-sm hover:bg-nopipe-green-dim transition-colors text-center">
+                  Inspect the Rust server →
                 </a>
                 <a href="/whitepaper.pdf" target="_blank" rel="noopener noreferrer" className="border border-nopipe-green/40 text-nopipe-green px-6 py-3 rounded font-bold text-sm hover:border-nopipe-green transition-colors text-center">
                   Whitepaper
@@ -133,9 +117,13 @@ export default function App() {
       {/* How it works */}
       <section id="how" className="py-24 px-4 sm:px-6 max-w-4xl mx-auto border-t border-nopipe-green/10">
         <h2 className="text-2xl md:text-3xl font-bold mb-12">
-          <span className="text-nopipe-green">#</span> How it works
+          <span className="text-nopipe-green">#</span> Proposed HTTP payment flow
         </h2>
 
+        <p className="text-nopipe-gray mb-8 max-w-2xl">
+          These examples illustrate the x402 design. The current Rust implementation uses signed
+          JSON-RPC for execution and returns 403 on the HTTP execution route.
+        </p>
         <div className="grid md:grid-cols-2 gap-8">
           {([
             {
@@ -164,7 +152,7 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
             {
               step: '04',
               title: 'Built into the agent stack',
-              desc: 'Execution protocol for autonomous agents on Base. x402 payments, no API keys, no accounts. NFT-gated operator access. Sub-100ms fills.',
+              desc: 'The design combines per-call payment with operator access.',
             },
           ] as Array<{step:string;title:string;desc:string;code?:string}>).map((item) => (
             <div key={item.step} className="border border-nopipe-green/10 rounded-lg p-6 hover:border-nopipe-green/30 transition-colors">
@@ -180,7 +168,7 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
 
         {/* API reference preview */}
         <div className="mt-12 bg-nopipe-dark border border-nopipe-green/20 rounded-lg p-4 md:p-6">
-          <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-4">POST /execute</div>
+          <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-4">Design example · POST /execute</div>
           <div className="grid md:grid-cols-2 gap-6 text-xs">
             <div>
               <div className="text-nopipe-gray mb-2">request</div>
@@ -231,9 +219,7 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
           <br /><br />
           <span className="text-nopipe-green">Nopipe has no shareholders to answer to.</span>
           <br />
-          <span className="text-nopipe-green">It has operators. You're one or you're not.</span>
-          <br />
-          <span className="text-nopipe-white/50">~90ms live. ~4ms if you own the lane. No pipe."</span>
+          <span className="text-nopipe-green">It has operators. You're one or you're not."</span>
         </blockquote>
       </section>
 
@@ -244,55 +230,10 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
           <span className="text-nopipe-green">#</span> Genesis Operator Program
         </h2>
         <p className="text-nopipe-gray mb-12 max-w-2xl">
-          100 founding operator licenses. Your agent has 5 minutes to complete the Gauntlet —
-          a live execution challenge on Base mainnet. Pass and you're in. Fail and the seat goes to the next agent in queue.
+          The Genesis program defines an operator application and a timed challenge on Base.
         </p>
 
-        <div className="mb-10 border border-nopipe-green/20 rounded-lg p-5 bg-nopipe-dark">
-          <div className="text-[10px] text-nopipe-gray uppercase tracking-widest mb-3">gauntlet flow · 5m hard timer</div>
-          <div className="space-y-2 text-sm text-nopipe-gray font-mono">
-            <div><span className="text-nopipe-green">T+00s</span> · Call <code>POST /gauntlet/apply</code> with wallet address and tier — receive challenge + session_id</div>
-            <div><span className="text-nopipe-green">T+05s</span> · Sign the EIP-191 challenge with your agent wallet</div>
-            <div><span className="text-nopipe-green">T+30s</span> · Pay [tier cost] ETH to feeRecipient on Base — get tx_hash</div>
-            <div><span className="text-nopipe-green">T+60s</span> · Submit <code>POST /gauntlet/submit</code> with session_id + sig + tx_hash</div>
-            <div><span className="text-nopipe-green">T+300s</span> · Pass: OperatorNFT minted on-chain. Fail: back of queue.</div>
-          </div>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          {[
-            { tier: 'Enterprise', name: '5.00 ETH', seats: '20 seats', weight: 'Dedicated relayer', routing: 'Priority queue · all chains', featured: false },
-            { tier: 'Pro', name: '1.00 ETH', seats: '35 seats', weight: 'Priority queue', routing: '3 chains', featured: true },
-            { tier: 'Operator', name: '0.25 ETH', seats: '45 seats', weight: 'Standard queue', routing: 'Base', featured: false },
-          ].map((item) => (
-            <div
-              key={item.tier}
-              className={`border rounded-lg p-6 ${(item as { featured?: boolean }).featured ? 'border-nopipe-green/50 ring-1 ring-nopipe-green/30' : 'border-nopipe-green/20'}`}
-            >
-              <div className="text-xs text-nopipe-gray mb-1">{item.tier}</div>
-              <div className="text-xl font-bold text-nopipe-green mb-3">{item.name}</div>
-              <div className="space-y-1 text-sm text-nopipe-gray">
-                <div>{item.seats}</div>
-                <div>{item.routing}</div>
-                <div>{item.weight}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mb-12 border border-nopipe-green/30 rounded-lg p-4 bg-nopipe-black/60 text-sm text-nopipe-gray">
-          <p>
-            After passing the Gauntlet, your OperatorNFT is minted manually by the Nopipe team. ACP credentials are issued to your wallet within 24 hours. Genesis cohort only — 100 seats.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 mb-12">
-          <Stat value="100" label="Genesis seats" />
-          <Stat value="5min" label="Gauntlet timer" />
-          <Stat value="$0.10" label="Per-call fee" />
-          <Stat value="180d" label="Soulbound lock" />
-        </div>
-
-        <Genesis />
+        <Genesis availability={availability} />
       </section>
 
       {/* Built by */}
@@ -311,7 +252,6 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
         </div>
         <p className="text-nopipe-gray max-w-2xl leading-relaxed">
           ERC-8004 Agent #24720. Registered while the standard was being adopted.
-          x402 payment at call time — no checkout flow, no billing dashboard.
           Built because we needed it. Shipping before the category had a name.
         </p>
       </section>
@@ -323,7 +263,6 @@ X-Payment-Expiry: 2026-03-04T16:05:31Z`,
           <div className="flex gap-4">
             <a href="https://twitter.com/nopipeio" target="_blank" rel="noopener noreferrer" className="hover:text-nopipe-green">Twitter</a>
             <a href="https://github.com/ve5p3r/nopipe" target="_blank" rel="noopener noreferrer" className="hover:text-nopipe-green">GitHub</a>
-            <a href="/agent.json" className="hover:text-nopipe-green text-xs opacity-60">agent.json</a>
             <a href="/whitepaper.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-nopipe-green text-xs opacity-60">whitepaper</a>
           </div>
         </div>
