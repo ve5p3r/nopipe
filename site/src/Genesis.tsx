@@ -1,8 +1,8 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { BrowserProvider, parseEther } from 'ethers'
 
-const API = 'https://api.nopipe.io'
-const BASE_CHAIN_ID = 8453
+import { API, BASE_CHAIN_ID, type Availability } from './operatorApi'
+
 const BASE_CHAIN_HEX = '0x2105'
 
 type Step = 'idle' | 'connecting' | 'selecting' | 'applying' | 'signing' | 'paying' | 'submitting' | 'pass' | 'fail'
@@ -52,9 +52,8 @@ function CountdownTimer({ deadline }: { deadline: number }) {
   )
 }
 
-export default function Genesis() {
+export default function Genesis({ availability }: { availability: Availability }) {
   const [step, setStep] = useState<Step>('idle')
-  const [availability, setAvailability] = useState<'checking' | 'reachable' | 'offline'>('checking')
   const [wallet, setWallet] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -62,26 +61,6 @@ export default function Genesis() {
   const [decision, setDecision] = useState<string | null>(null)
   const [logs, setLogs] = useState<string[]>([])
   const providerRef = useRef<BrowserProvider | null>(null)
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
-
-    async function checkAvailability() {
-      try {
-        const response = await fetch(`${API}/health`, { signal, cache: 'no-store' })
-        const health = response.ok ? await response.json() : null
-        if (!controller.signal.aborted) {
-          setAvailability(health?.status === 'ok' && health.chain_id === BASE_CHAIN_ID ? 'reachable' : 'offline')
-        }
-      } catch {
-        if (!controller.signal.aborted) setAvailability('offline')
-      }
-    }
-
-    void checkAvailability()
-    return () => controller.abort()
-  }, [])
 
   const log = useCallback((msg: string) => {
     setLogs(prev => [...prev, `[${new Date().toLocaleTimeString()}] ${msg}`])
