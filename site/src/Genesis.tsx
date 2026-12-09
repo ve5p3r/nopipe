@@ -54,6 +54,7 @@ function CountdownTimer({ deadline }: { deadline: number }) {
 
 export default function Genesis() {
   const [step, setStep] = useState<Step>('idle')
+  const [availability, setAvailability] = useState<'checking' | 'reachable' | 'offline'>('checking')
   const [wallet, setWallet] = useState<string | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -61,6 +62,26 @@ export default function Genesis() {
   const [decision, setDecision] = useState<string | null>(null)
   const [logs, setLogs] = useState<string[]>([])
   const providerRef = useRef<BrowserProvider | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
+
+    async function checkAvailability() {
+      try {
+        const response = await fetch(`${API}/health`, { signal, cache: 'no-store' })
+        const health = response.ok ? await response.json() : null
+        if (!controller.signal.aborted) {
+          setAvailability(health?.status === 'ok' && health.chain_id === BASE_CHAIN_ID ? 'reachable' : 'offline')
+        }
+      } catch {
+        if (!controller.signal.aborted) setAvailability('offline')
+      }
+    }
+
+    void checkAvailability()
+    return () => controller.abort()
+  }, [])
 
   const log = useCallback((msg: string) => {
     setLogs(prev => [...prev, `[${new Date().toLocaleTimeString()}] ${msg}`])
@@ -257,7 +278,13 @@ export default function Genesis() {
       )}
 
       {/* Step: Connect */}
-      {step === 'idle' && (
+      {step === 'idle' && availability !== 'reachable' && (
+        <div className="space-y-3 text-center" role="status">
+          <p>{availability === 'checking' ? 'Checking operator access…' : 'Operator applications are unavailable.'}</p>
+          <a href="/whitepaper.pdf" className="text-nopipe-green underline">Read the whitepaper (PDF)</a>
+        </div>
+      )}
+      {step === 'idle' && availability === 'reachable' && (
         <div className="text-center">
           <button
             onClick={connectWallet}
